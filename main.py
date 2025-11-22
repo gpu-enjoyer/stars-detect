@@ -8,16 +8,18 @@ import csv
 import os
 
 import tkinter as     tk
-from   tkinter import filedialog, messagebox
+from   tkinter import messagebox
 
 
 img_exts = ('.tif', '.tiff', '.png', '.jpg', '.jpeg')
 
+# todo
+#  тоже обрати внимание:
+#
 obj_colors = {
-    "star":    (255, 000, 000),
-    "planet":  (000, 255, 000),
-    "galaxy":  (000, 000, 255),
-    "unknown": (255, 255, 000)
+    "star":    (255, 255, 255),
+    "comet":   (000, 255, 000),
+    "unknown": (128, 128, 128)
 }
 
 def analyze_img_part(args):
@@ -29,10 +31,12 @@ def analyze_img_part(args):
     contours, _ = cv2.findContours(bin_img, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
     
     objs_data = []
-    
-    #!!!
-    # todo
+
+
     for cont in contours:
+
+    # todo: length "="" max(w,h) / min(w,h)
+    #  - короче говоря, нужна протяженность объекта
 
         cont_area = cv2.contourArea(cont)
         x0, y0, cont_W, cont_H = cv2.boundingRect(cont)
@@ -41,12 +45,13 @@ def analyze_img_part(args):
         
         brightness = numpy.sum(gray_img[y0:(y0+cont_H),x0:(x0+cont_W)])
 
-        #!!!
+        # todo:
+        # obj_type = classify_obj(brightness, length)
         obj_type = classify_obj(cont_area, brightness)
 
-        color = obj_colors.get(obj_type, (0, 255, 255))
+        color = obj_colors.get(obj_type, (000, 000, 255))
         cv2.rectangle(img_part, (x0, y0), (x0 + cont_W, y0 + cont_H), color, 2)
-        cv2.putText(img_part, obj_type, (x0, y0 - 10), cv2.FONT_HERSHEY_SIMPLEX, 0.5, color, 1) #!!!
+        cv2.putText(img_part, obj_type, (x0, y0 - 10), cv2.FONT_HERSHEY_SIMPLEX, 0.5, color, 1)
         
         objs_data.append({
             "img_name":    img_name,
@@ -70,7 +75,7 @@ def apply_CLAHE(image):
     return clahe.apply(gray_img)
 
 #
-# todo: length = max(w,h) / min(w,h)
+# todo:
 #
 #  def classify_obj(brightness, length):
 #    if brightness < 300:
@@ -80,7 +85,6 @@ def apply_CLAHE(image):
 #    else:
 #      return "star"
 #
-
 def classify_obj(area, brightness):
     if area < 100 and brightness > 700:
         return "star"
@@ -90,6 +94,7 @@ def classify_obj(area, brightness):
         return "galaxy"
     else:
         return "unknown"
+#
 
 def proc_all_imgs(inp_dir, out_dir, out_csv_path, STAT_TXT):
     all_results = []
@@ -142,11 +147,14 @@ def process_img(img_path, out_dir):
         all_obj_data.extend(obj_data)
     return all_obj_data
 
-
-def split_img(image, d=1000): #!!! dx dy
+#
+# todo: вместо d: два аргумента:
+#  dx (см.ниже: получить из ENT_X: tk.Entry),
+#  dy (см.ниже: получить из ENT_Y: tk.Entry)
+# 
+def split_img(image, d=1000):
     h, w, _ = image.shape
-    img_parts = []
-    # (part, x0, y0, part_idx)
+    img_parts = []  # (part, x0, y0, part_idx)
     idx = 0
     for y in range(0, h, d):
         for x in range(0, w, d):
@@ -255,12 +263,18 @@ if __name__ == "__main__":
     #! 20
     B_20 = tk.Frame(ROW_2, borderwidth=3, relief=tk.SUNKEN, height=1)
     B_20.grid(row=0, column=0, sticky='nsew')
+    #
+    # todo: брать из ENT_X: dx: для split_img(image, dx=500, dy=500)
+    #
     ENT_X = tk.Entry(B_20, borderwidth=10, relief=tk.FLAT)
     ENT_X.insert(0, "500")
     ENT_X.pack(fill='both', expand=True)
     #! 21
     B_21 = tk.Frame(ROW_2, borderwidth=3, relief=tk.SUNKEN, height=1)
     B_21.grid(row=0, column=1, sticky='nsew')
+    #
+    # todo: брать из ENT_Y: dy: для split_img(image, dx=500, dy=500)
+    #
     ENT_Y = tk.Entry(B_21, borderwidth=10, relief=tk.FLAT)
     ENT_Y.insert(0, "500")
     ENT_Y.pack(fill='both', expand=True)
