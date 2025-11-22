@@ -8,12 +8,15 @@ from tkinter import messagebox
 
 img_exts = ('.tif', '.tiff', '.png', '.jpg', '.jpeg')
 
+#!
 obj_colors = {
-    "star": (255, 255, 255),
-    "comet": (0, 255, 0),
-    "unknown": (128, 128, 128)
+    "comet":   (0, 255, 0),
+    "galaxy":  (0, 0, 255),
+    "unknown": (128, 128, 128),
+    "star":    (255, 255, 255),
 }
 
+#!
 def analyze_img_part(args):
     (img_part, part_idx, img_name, dx, dy, out_dir) = args
     gray_img = apply_CLAHE(img_part)
@@ -28,8 +31,9 @@ def analyze_img_part(args):
         x = x0 + cont_W // 2 + dx  # center
         y = y0 + cont_H // 2 + dy  # center
         brightness = np.sum(gray_img[y0:(y0 + cont_H), x0:(x0 + cont_W)])
-        obj_type = classify_obj(brightness, length)
-        color = obj_colors.get(obj_type, (0, 0, 255))
+        #!
+        obj_type = classify_obj(cont_area, brightness, length)
+        color = obj_colors.get(obj_type, (0, 0, 0))
         cv2.rectangle(img_part, (x0, y0), (x0 + cont_W, y0 + cont_H), color, 2)
         cv2.putText(img_part, obj_type, (x0, y0 - 10), cv2.FONT_HERSHEY_SIMPLEX, 0.5, color, 1)
         objs_data.append({
@@ -51,14 +55,14 @@ def apply_CLAHE(image):
     clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8))
     return clahe.apply(gray_img)
 
-def classify_obj(brightness, length):
-    # todo
-    # if (area > 2000):
-    #     return "galaxy"
-    if brightness < 150:
-        return "unknown"
-    elif length > 1.2:
+#!
+def classify_obj(area, brightness, length):
+    if length > 1.5:
         return "comet"
+    if area > 1000:
+        return "galaxy"
+    if brightness < 100:
+        return "unknown"
     else:
         return "star"
 
